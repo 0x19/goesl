@@ -5,10 +5,10 @@ go:
   - 1.4
   - 1.5
   - tip
-  
+
 install:
   - go get -v "github.com/smartystreets/goconvey"
-  - go get -v "github.com/op/go-logging"
+  - go get -v "github.com/sirupsen/logrus"
 
 script:
   - go test -run="TestJustToTest"

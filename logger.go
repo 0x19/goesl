@@ -9,42 +9,80 @@ package goesl
 import (
 	"os"
 
-	"github.com/op/go-logging"
+	"github.com/sirupsen/logrus"
 )
 
 var (
-	log = logging.MustGetLogger("goesl")
-
-	// Example format string. Everything except the message has a custom color
-	// which is dependent on the log level. Many fields have a custom output
-	// formatting too, eg. the time returns the hour down to the milli second.
-	format = logging.MustStringFormatter(
-		"%{color}%{time:15:04:05.000} %{shortfunc} ▶ %{level:.8s}%{color:reset} %{message}",
-	)
+	// Logger exposes the underlying logrus logger for direct configuration
+	// Use Logger.SetLevel(logrus.DebugLevel), Logger.SetFormatter(), etc.
+	Logger = logrus.New()
 )
 
+// Convenience functions for backward compatibility
 func Debug(message string, args ...interface{}) {
-	log.Debugf(message, args...)
+	Logger.Debugf(message, args...)
 }
 
 func Error(message string, args ...interface{}) {
-	log.Errorf(message, args...)
+	Logger.Errorf(message, args...)
 }
 
 func Notice(message string, args ...interface{}) {
-	log.Noticef(message, args...)
+	Logger.Infof(message, args...)
 }
 
 func Info(message string, args ...interface{}) {
-	log.Infof(message, args...)
+	Logger.Infof(message, args...)
 }
 
 func Warning(message string, args ...interface{}) {
-	log.Warningf(message, args...)
+	Logger.Warnf(message, args...)
+}
+
+func Warn(message string, args ...interface{}) {
+	Logger.Warnf(message, args...)
+}
+
+func Fatal(message string, args ...interface{}) {
+	Logger.Fatalf(message, args...)
+}
+
+func Panic(message string, args ...interface{}) {
+	Logger.Panicf(message, args...)
+}
+
+func Trace(message string, args ...interface{}) {
+	Logger.Tracef(message, args...)
 }
 
 func init() {
-	backend := logging.NewLogBackend(os.Stderr, "", 0)
-	formatter := logging.NewBackendFormatter(backend, format)
-	logging.SetBackend(formatter)
+	// Set default configuration
+	Logger.SetOutput(os.Stderr)
+	Logger.SetLevel(logrus.InfoLevel)
+	Logger.SetFormatter(&logrus.TextFormatter{
+		FullTimestamp:   true,
+		TimestampFormat: "15:04:05.000",
+	})
+
+	// Check for environment variable to set log level
+	if level := os.Getenv("GOESL_LOG_LEVEL"); level != "" {
+		if logLevel, err := logrus.ParseLevel(level); err == nil {
+			Logger.SetLevel(logLevel)
+		} else {
+			Logger.Warnf("Invalid log level '%s', defaulting to info: %v", level, err)
+		}
+	}
+
+	// Check for environment variable to set log format
+	if format := os.Getenv("GOESL_LOG_FORMAT"); format != "" {
+		switch format {
+		case "json":
+			Logger.SetFormatter(&logrus.JSONFormatter{})
+		case "text":
+			Logger.SetFormatter(&logrus.TextFormatter{
+				FullTimestamp:   true,
+				TimestampFormat: "15:04:05.000",
+			})
+		}
+	}
 }
